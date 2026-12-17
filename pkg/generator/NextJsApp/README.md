@@ -22,8 +22,8 @@ pnpm install
 
 The instance, the cell and the access token are in `.env.local`. Git ignores this file. `nova app create` fills it for the instance configured then (`nova config view`).
 
-- When the token expired (portal tokens last 24h, the app keeps loading), run `nova app update-env`: it refreshes `NOVA_DEV_ACCESS_TOKEN` and keeps your other values. The dev server reloads the token by itself.
-- After switching the instance or cell (`nova config set host|cellname`), run `nova app update-env --reset`, and restart the dev server.
+- When the token expired (portal tokens last 24h, the app keeps loading), run `nova app update-env`: it refreshes `NOVA_DEV_ACCESS_TOKEN` and keeps your other values. Then reload the page.
+- After switching the instance (`nova instance select`) or the cell (`nova config set cellname`), run `nova app update-env --reset`, and restart the dev server.
 
 To set them by hand:
 
