@@ -114,16 +114,16 @@ type apiPose struct {
 	DatasetPose            string                     `json:"dataset_pose"`
 	Name                   string                     `json:"name"`
 	Description            string                     `json:"description"`
-	Frame                  *string                    `json:"frame"`
+	Frame                  *frameRef                  `json:"frame"`
 	Pose                   Pose                       `json:"pose"`
 	KinematicConfiguration *apiKinematicConfiguration `json:"kinematic_configuration"`
 }
 
 type apiFrame struct {
-	Frame          string  `json:"frame"`
-	Name           string  `json:"name"`
-	ReferenceFrame *string `json:"reference_frame"`
-	Pose           Pose    `json:"pose"`
+	Frame          string    `json:"frame"`
+	Name           string    `json:"name"`
+	ReferenceFrame *frameRef `json:"reference_frame"`
+	Pose           Pose      `json:"pose"`
 }
 
 type apiCommandRoutine struct {
@@ -178,11 +178,42 @@ func listRevisions(ctx context.Context, c *novaapi.Client, toolName, cell, datas
 	return revisions, nil
 }
 
-func frameName(f *string) string {
+// frameRef is a frame a pose or frame refers to. NOVA answers with the frame's id
+// as a string, or, from 26.9, as an object such as {"type": "dataset_frame",
+// "frame": "<id>"}. World ({"type": "world"}) is empty, as null is in older
+// answers: the tools' output says "world if empty", and create_dataset only takes
+// frame ids. Another object without a frame id names its type.
+type frameRef string
+
+func (f *frameRef) UnmarshalJSON(data []byte) error {
+	var id string
+	if err := json.Unmarshal(data, &id); err == nil {
+		*f = frameRef(id)
+		return nil
+	}
+	var ref struct {
+		Type  string `json:"type"`
+		Frame string `json:"frame"`
+	}
+	if err := json.Unmarshal(data, &ref); err != nil {
+		return fmt.Errorf("frame reference is neither an id nor an object: %w", err)
+	}
+	switch {
+	case ref.Frame != "":
+		*f = frameRef(ref.Frame)
+	case ref.Type == "world":
+		*f = ""
+	default:
+		*f = frameRef(ref.Type)
+	}
+	return nil
+}
+
+func frameName(f *frameRef) string {
 	if f == nil {
 		return ""
 	}
-	return *f
+	return string(*f)
 }
 
 // --- list_datasets ---
